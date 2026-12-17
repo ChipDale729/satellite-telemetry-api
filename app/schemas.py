@@ -24,20 +24,35 @@ class CamelModel(BaseModel):
 
 
 SatelliteId = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
-PositiveNumber = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+# strict, so "550" and true aren't quietly coerced to floats
+PositiveNumber = Annotated[float, Field(gt=0, allow_inf_nan=False, strict=True)]
 
 
 class TelemetryCreate(CamelModel):
+    model_config = ConfigDict(extra="forbid")  # unknown fields (including id) are a 422
+
     satellite_id: SatelliteId
     timestamp: AwareDatetime  # needs an offset: Z or +02:00
     altitude: PositiveNumber = Field(description="Altitude in km")
     velocity: PositiveNumber = Field(description="Velocity in km/s")
     status: HealthStatus
 
+    @field_validator("timestamp", mode="before")
+    @classmethod
+    def require_string(cls, value: object) -> object:
+        # pydantic would also accept a unix timestamp; the spec asks for ISO 8601
+        if not isinstance(value, str):
+            raise ValueError("timestamp must be an ISO 8601 string")
+        return value
+
     @field_validator("timestamp")
     @classmethod
     def to_utc(cls, value: datetime) -> datetime:
-        return value.astimezone(UTC)
+        try:
+            return value.astimezone(UTC)
+        except OverflowError:
+            # e.g. 0001-01-01T00:00:00+01:00 lands in year 0 once converted
+            raise ValueError("timestamp is out of range") from None
 
 
 class TelemetryRead(CamelModel):

@@ -31,6 +31,14 @@ Environment variables (optional):
 | `DATABASE_URL` | `sqlite:///./telemetry.db` | Where data is stored |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Origins allowed to call the API, as a JSON list |
 
+## Tests
+
+```bash
+uv run pytest            # with pip: pip install pytest httpx2 && pytest
+```
+
+Tests use an in-memory database, so they don't touch `telemetry.db`.
+
 ## Endpoints
 
 | Method | Path | | Success |
@@ -60,6 +68,8 @@ app/
   schemas.py            request/response models and validation
   repository.py         database queries
   routers/telemetry.py  endpoints
+  errors.py             422 handler
+tests/
 ```
 
 ## Approach
@@ -69,9 +79,9 @@ app/
 ## Assumptions
 
 - Health status is one of `healthy`, `warning`, `critical`. Matching is case-insensitive and values are stored lowercase.
-- Timestamps must be ISO 8601 strings with a timezone (`Z` or an offset like `+02:00`); without one the time is ambiguous, so it's rejected. Everything is stored and returned in UTC.
-- Altitude (km) and velocity (km/s) must be finite numbers greater than 0.
-- Satellite IDs are 1–64 letters, digits, `-` or `_`. The `satelliteId` filter is an exact, case-sensitive match.
-- IDs are integers assigned by the server.
+- Timestamps must be ISO 8601 strings with a timezone (`Z` or an offset like `+02:00`); without one the time is ambiguous, so it's rejected. Unix timestamps are rejected too. Everything is stored and returned in UTC, which limits years to 1–9999.
+- Altitude (km) and velocity (km/s) must be actual JSON numbers greater than 0. Strings like `"550"`, booleans, `NaN` and `Infinity` are rejected.
+- Satellite IDs are 1–64 letters, digits, `-` or `_`. The `satelliteId` filter is an exact, case-sensitive match. A blank filter (`?satelliteId=`) is treated as no filter.
+- IDs are integers assigned by the server. Unknown fields in a POST body, including `id`, are rejected rather than silently dropped.
 - Data lives in a SQLite file, so it survives restarts.
 - No auth, and no limits on future timestamps or duplicate readings.
