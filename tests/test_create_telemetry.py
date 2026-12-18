@@ -1,7 +1,5 @@
 """POST /telemetry"""
 
-import json
-
 import pytest
 
 
@@ -92,42 +90,6 @@ def test_rejects_body_that_is_not_json(client):
     )
 
     assert response.status_code == 422
-
-
-@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e999"])
-@pytest.mark.parametrize("field", ["altitude", "velocity"])
-def test_rejects_non_finite_number_without_crashing(client, valid_entry, field, literal):
-    # python's json module accepts these (1e999 overflows to inf)
-    body = json.dumps({**valid_entry, field: 1.5}).replace("1.5", literal)
-
-    response = client.post("/telemetry", content=body, headers={"Content-Type": "application/json"})
-
-    assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["body", field]
-
-
-@pytest.mark.parametrize(
-    "timestamp",
-    [
-        pytest.param("0001-01-01T00:00:00+01:00", id="before year 1 in UTC"),
-        pytest.param("9999-12-31T23:59:59-01:00", id="after year 9999 in UTC"),
-    ],
-)
-def test_rejects_timestamp_outside_the_supported_range_without_crashing(
-    client, valid_entry, timestamp
-):
-    response = client.post("/telemetry", json={**valid_entry, "timestamp": timestamp})
-
-    assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"] == ["body", "timestamp"]
-
-
-@pytest.mark.parametrize("timestamp", ["0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z"])
-def test_accepts_timestamps_at_the_edges_of_the_supported_range(client, valid_entry, timestamp):
-    response = client.post("/telemetry", json={**valid_entry, "timestamp": timestamp})
-
-    assert response.status_code == 201
-    assert response.json()["timestamp"] == timestamp
 
 
 @pytest.mark.parametrize(

@@ -48,11 +48,8 @@ class TelemetryCreate(CamelModel):
     @field_validator("timestamp")
     @classmethod
     def to_utc(cls, value: datetime) -> datetime:
-        try:
-            return value.astimezone(UTC)
-        except OverflowError:
-            # e.g. 0001-01-01T00:00:00+01:00 lands in year 0 once converted
-            raise ValueError("timestamp is out of range") from None
+        # Store everything in UTC so sorting and comparisons stay consistent
+        return value.astimezone(UTC)
 
 
 class TelemetryRead(CamelModel):

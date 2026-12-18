@@ -3,16 +3,6 @@
 import pytest
 
 
-@pytest.fixture
-def add(client, valid_entry):
-    def _add(**overrides):
-        response = client.post("/telemetry", json={**valid_entry, **overrides})
-        assert response.status_code == 201, response.text
-        return response.json()
-
-    return _add
-
-
 def ids(response):
     return [entry["id"] for entry in response.json()]
 

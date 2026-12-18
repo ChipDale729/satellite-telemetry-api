@@ -16,6 +16,9 @@ class Telemetry(Base):
         {"sqlite_autoincrement": True},
     )
 
+    # Integer ids over UUIDs: one API writes to one database, so there's nothing to
+    # coordinate, and ints are smaller and easier to debug. If readings were ever created
+    # in several places (ground stations, client retries), switch to UUIDv7.
     id: Mapped[int] = mapped_column(primary_key=True)
     satellite_id: Mapped[str] = mapped_column(String(64))
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
