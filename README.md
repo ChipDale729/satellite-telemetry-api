@@ -92,7 +92,7 @@ Kept the API split into thin HTTP routes (`routers/telemetry.py`), Pydantic vali
 - Health status is one of `healthy`, `warning`, `critical`. Matching is case-insensitive and values are stored lowercase.
 - Timestamps must be ISO 8601 strings with a timezone (`Z` or an offset like `+02:00`); without one the time is ambiguous, so it's rejected. Unix timestamps are rejected too. Everything is stored and returned in UTC.
 - Altitude (km) and velocity (km/s) must be actual JSON numbers greater than 0. Strings like `"550"` and booleans are rejected.
-- Satellite IDs are 1–64 letters, digits, `-` or `_`. The `satelliteId` filter is an exact, case-sensitive match. A blank filter (`?satelliteId=`) is treated as no filter.
+- Satellite IDs are 1–64 letters, digits, `-` or `_`. The `satelliteId` filter is an exact match that ignores case, so `sat-1` finds `SAT-1`. A blank filter (`?satelliteId=`) is treated as no filter.
 - IDs are integers assigned by the server. Unknown fields in a POST body, including `id`, are rejected rather than silently dropped.
 - Deletes are permanent, and a deleted entry's ID is never given to a new one, so an old link can't quietly point at a different reading.
 - Data lives in a SQLite file, so it survives restarts.

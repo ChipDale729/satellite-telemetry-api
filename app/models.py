@@ -20,7 +20,8 @@ class Telemetry(Base):
     # coordinate, and ints are smaller and easier to debug. If readings were ever created
     # in several places (ground stations, client retries), switch to UUIDv7.
     id: Mapped[int] = mapped_column(primary_key=True)
-    satellite_id: Mapped[str] = mapped_column(String(64))
+    # NOCASE so "sat-1" finds "SAT-1" and the index above still applies to the filter
+    satellite_id: Mapped[str] = mapped_column(String(64, collation="NOCASE"))
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # UTC
     altitude: Mapped[float] = mapped_column(Float)  # km
     velocity: Mapped[float] = mapped_column(Float)  # km/s

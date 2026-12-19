@@ -42,11 +42,19 @@ def test_filters_by_satellite_id(client, add):
 
 def test_satellite_id_filter_is_an_exact_match(client, add):
     add(satelliteId="SAT-10")
-    add(satelliteId="sat-1")
 
     response = client.get("/telemetry", params={"satelliteId": "SAT-1"})
 
     assert response.json() == []
+
+
+def test_satellite_id_filter_ignores_case(client, add):
+    upper = add(satelliteId="SAT-1")
+    lower = add(satelliteId="sat-1")
+
+    response = client.get("/telemetry", params={"satelliteId": "Sat-1"})
+
+    assert ids(response) == [lower["id"], upper["id"]]
 
 
 def test_filters_by_status(client, add):
