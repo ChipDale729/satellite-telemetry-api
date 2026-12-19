@@ -2,12 +2,18 @@ from collections.abc import Generator
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.config import settings
 
 # FastAPI runs sync endpoints in a thread pool, so SQLite's same-thread check has to go
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args)
+is_memory_sqlite = settings.database_url == "sqlite://" or ":memory:" in settings.database_url
+engine = create_engine(
+    settings.database_url,
+    connect_args=connect_args,
+    **({"poolclass": StaticPool} if is_memory_sqlite else {}),
+)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 

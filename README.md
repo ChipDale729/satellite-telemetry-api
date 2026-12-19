@@ -35,7 +35,7 @@ Environment variables (optional):
 
 | Variable | Default | |
 |---|---|---|
-| `DATABASE_URL` | `sqlite:///./telemetry.db` | Where data is stored |
+| `DATABASE_URL` | `sqlite://` | Where data is stored (in memory by default; e.g. `sqlite:///./telemetry.db` for a file) |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Origins allowed to call the API, as a JSON list |
 
 ## Tests
@@ -44,7 +44,7 @@ Environment variables (optional):
 uv run pytest            # with pip: pip install pytest httpx2 && pytest
 ```
 
-Tests use an in-memory database, so they don't touch `telemetry.db`.
+Each test gets its own in-memory database.
 
 ## Endpoints
 
@@ -95,5 +95,5 @@ Kept the API split into thin HTTP routes (`routers/telemetry.py`), Pydantic vali
 - Satellite IDs are 1–64 letters, digits, `-` or `_`. The `satelliteId` filter is an exact match that ignores case, so `sat-1` finds `SAT-1`. A blank filter (`?satelliteId=`) is treated as no filter.
 - IDs are integers assigned by the server. Unknown fields in a POST body, including `id`, are rejected rather than silently dropped.
 - Deletes are permanent, and a deleted entry's ID is never given to a new one, so an old link can't quietly point at a different reading.
-- Data lives in a SQLite file, so it survives restarts.
+- Data lives in in-memory SQLite, as the brief asks, so it's lost when the server restarts.
 - No auth, and no limits on future timestamps or duplicate readings.
