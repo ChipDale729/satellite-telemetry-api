@@ -52,6 +52,17 @@ class TelemetryCreate(CamelModel):
         return value.astimezone(UTC)
 
 
+class SortField(StrEnum):
+    TIMESTAMP = "timestamp"
+    ALTITUDE = "altitude"
+    VELOCITY = "velocity"
+
+
+class SortOrder(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
+
+
 class TelemetryRead(CamelModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -67,3 +78,8 @@ class TelemetryRead(CamelModel):
     def as_utc(cls, value: datetime) -> datetime:
         # SQLite hands back naive datetimes; everything is stored as UTC
         return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+class TelemetryPage(CamelModel):
+    items: list[TelemetryRead]
+    total: int  # matching entries across all pages

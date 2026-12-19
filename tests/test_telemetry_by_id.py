@@ -45,7 +45,7 @@ def test_delete_leaves_other_entries_alone(client, add):
 
     client.delete(f"/telemetry/{remove['id']}")
 
-    assert client.get("/telemetry").json() == [keep]
+    assert client.get("/telemetry").json() == {"items": [keep], "total": 1}
 
 
 def test_delete_returns_404_for_unknown_id(client):

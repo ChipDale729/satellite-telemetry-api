@@ -13,7 +13,7 @@ def test_creates_entry_and_returns_it_with_an_id(client, valid_entry):
 def test_created_entry_is_stored(client, valid_entry):
     created = client.post("/telemetry", json=valid_entry).json()
 
-    assert client.get("/telemetry").json() == [created]
+    assert client.get("/telemetry").json()["items"] == [created]
 
 
 def test_assigns_a_new_id_to_each_entry(client, valid_entry):
@@ -71,7 +71,7 @@ def test_rejects_invalid_field(client, valid_entry, field, value):
 
     assert response.status_code == 422
     assert [error["loc"] for error in response.json()["detail"]] == [["body", field]]
-    assert client.get("/telemetry").json() == []
+    assert client.get("/telemetry").json()["items"] == []
 
 
 @pytest.mark.parametrize("field", ["satelliteId", "timestamp", "altitude", "velocity", "status"])
@@ -132,4 +132,4 @@ def test_rejects_unknown_fields(client, valid_entry, extra):
     [error] = response.json()["detail"]
     assert error["type"] == "extra_forbidden"
     assert error["loc"] == ["body", *extra]
-    assert client.get("/telemetry").json() == []
+    assert client.get("/telemetry").json()["items"] == []

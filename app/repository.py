@@ -1,23 +1,38 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Telemetry
-from app.schemas import HealthStatus, TelemetryCreate
+from app.schemas import HealthStatus, SortField, SortOrder, TelemetryCreate
 
 
 def list_telemetry(
     session: Session,
     satellite_id: str | None = None,
     status: HealthStatus | None = None,
-) -> list[Telemetry]:
+    sort_by: SortField = SortField.TIMESTAMP,
+    order: SortOrder = SortOrder.DESC,
+    limit: int | None = None,
+    offset: int = 0,
+) -> tuple[list[Telemetry], int]:
     query = select(Telemetry)
     if satellite_id is not None:
         query = query.where(Telemetry.satellite_id == satellite_id)
     if status is not None:
         query = query.where(Telemetry.status == status.value)
-    # newest first; id as a tiebreaker keeps the order stable
-    query = query.order_by(Telemetry.timestamp.desc(), Telemetry.id.desc())
-    return list(session.scalars(query))
+
+    total = session.scalar(select(func.count()).select_from(query.subquery()))
+
+    # id breaks ties, so rows with the same value can't swap between pages
+    column = getattr(Telemetry, sort_by.value)
+    if order is SortOrder.DESC:
+        query = query.order_by(column.desc(), Telemetry.id.desc())
+    else:
+        query = query.order_by(column.asc(), Telemetry.id.asc())
+
+    if limit is not None:
+        query = query.limit(limit)
+    items = list(session.scalars(query.offset(offset)))
+    return items, total
 
 
 def get_telemetry(session: Session, telemetry_id: int) -> Telemetry | None:
