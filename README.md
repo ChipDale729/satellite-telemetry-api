@@ -36,6 +36,7 @@ Optional environment variables:
 | Variable | Default | Description |
 |---|---|---|
 | `DATABASE_URL` | `sqlite://` | Database connection string (in-memory by default) |
+| `SEED_DEMO_DATA` | `true` | Fill an empty database with 60 demo readings at startup |
 | `CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed CORS origins (JSON list) |
 
 ## Tests
@@ -66,6 +67,7 @@ Design decisions:
 - Altitude is in km and velocity is in km/s.
 - Satellite IDs are 1–64 characters (`A-Z`, `a-z`, `0-9`, `-`, `_`). Filtering by `satelliteId` is an exact, case-insensitive match, and an empty query param (`?satelliteId=`) is treated as no filter.
 - `GET /telemetry` always returns `{ "items": [...], "total": n }` rather than a bare list, so paged and unpaged responses have the same shape.
+- Data lives in memory, so a restart wipes it. On startup an empty database gets 60 demo readings (5 satellites over the last day) so the dashboard has something to show; set `SEED_DEMO_DATA=false` to start empty.
 - IDs are assigned by the server, and deletes are permanent.
 
 ## Future extensions

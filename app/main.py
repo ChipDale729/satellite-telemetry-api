@@ -4,13 +4,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.db import init_db
+from app.db import SessionLocal, init_db
 from app.routers import telemetry
+from app.seed import seed_if_empty
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    if settings.seed_demo_data:
+        with SessionLocal() as session:
+            seed_if_empty(session)
     yield
 
 
